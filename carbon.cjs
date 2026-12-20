@@ -1,0 +1,22 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert')
+;(async()=>{
+let b=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1280,height:800}})
+p.on('pageerror',console.error)
+p.setDefaultTimeout(7500)
+const click=t=>p.getByText(t,{exact:true}).click()
+await p.goto(require('url').pathToFileURL(process.cwd()+'/dist/index.html').href)
+await p.waitForSelector('nav');await p.waitForTimeout(500);await p.screenshot({path:'game.jpg'})
+p.on('requestfailed',r=>console.log(r.url().slice(0,100),r.failure()))
+await p.locator('header>button').click();await click('Carbon 104 · Sandbox');await p.waitForTimeout(1400);await p.screenshot({path:'carbon.jpg'})
+const status=()=>p.evaluate(()=>{let s=JSON.parse(localStorage.therapy4);return [s.model,new Set(s.dirt.map(d=>d.id)).size,s.off]})
+console.log(await status())
+await p.keyboard.press('5')
+for(const pair of [['left','right'],['right','left']]){
+ await p.mouse.move(450,360);await p.mouse.down({button:pair[0]});await p.mouse.down({button:pair[1]});await p.mouse.move(620,389,{steps:8});await p.mouse.up({button:pair[1]});await p.mouse.up({button:pair[0]})
+ console.log('panned',pair,await status());assert.equal((await status())[2].length,0)
+ await p.screenshot({path:'pan.jpg'});await p.locator('[title="Reset camera"]').click()
+}
+await p.mouse.click(866,375);await p.waitForTimeout(500);console.log('Numpad + removed',await status());assert.equal((await status())[2].length,1)
+await p.locator('[title="Web radio"]').click();await p.locator('select').selectOption('1');await click('Play radio')
+await p.getByText('Radio Paradise · Live').waitFor({timeout:18000});await click('Stop radio');console.log('Main Mix verified')
+await b.close()})().catch(e=>{console.error(e);process.exit(1)})
